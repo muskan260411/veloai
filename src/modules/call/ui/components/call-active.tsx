@@ -4,10 +4,15 @@ import {
   CallControls,
   SpeakerLayout,
 } from "@stream-io/video-react-sdk";
+import { useMutation } from "@tanstack/react-query";
+import { BotIcon, LoaderIcon } from "lucide-react";
+import { toast } from "sonner";
+
+import { useTRPC } from "@/trpc/client";
+import { Button } from "@/components/ui/button";
 
 import { AiParticipant } from "./ai-participant";
 import { CallChat } from "./call-chat";
-import { VapiAgent } from "./vapi-agent";
 
 interface Props {
   onLeave: () => void;
@@ -28,6 +33,19 @@ export const CallActive = ({
   userName,
   userImage,
 }: Props) => {
+  const trpc = useTRPC();
+  const joinAi = useMutation(trpc.meetings.joinAi.mutationOptions());
+
+  const handleJoinAi = async () => {
+    try {
+      await joinAi.mutateAsync({ id: meetingId });
+      toast.success("AI Agent joining...");
+    } catch (error) {
+      console.error("Failed to join AI:", error);
+      toast.error("Failed to join AI agent. Check console for details.");
+    }
+  };
+
   return (
     <div className="flex flex-col justify-between p-4 h-full text-white">
       <div className="bg-[#101213] rounded-full p-4 flex items-center justify-between gap-4">
@@ -39,7 +57,18 @@ export const CallActive = ({
             {meetingName}
           </h4>
         </div>
-        <VapiAgent agentName="Hustle Coach" />
+        <Button
+          onClick={handleJoinAi}
+          disabled={joinAi.isPending}
+          className="rounded-full bg-primary hover:bg-primary/90 gap-x-2 h-10 px-4"
+        >
+          {joinAi.isPending ? (
+            <LoaderIcon className="size-4 animate-spin text-white" />
+          ) : (
+            <BotIcon className="size-4 text-white" />
+          )}
+          <span className="text-white font-medium">Spawn AI Bot</span>
+        </Button>
       </div>
       <div className="relative flex-1 min-h-0">
         <SpeakerLayout />

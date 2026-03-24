@@ -231,29 +231,30 @@ export async function POST(req: NextRequest) {
         .slice(-5)
         .filter((msg) => msg.text && msg.text.trim() !== "")
         .map((message) => ({
-          role: message.user?.id === existingAgent.id ? "model" : "user",
-          parts: [{ text: message.text || "" }],
+          role: message.user?.id === existingAgent.id ? "assistant" : "user",
+          content: message.text || "",
         }));
 
-      // Initialize Gemini Chat
-      const { GoogleGenerativeAI } = await import("@google/generative-ai");
-      const genAI = new GoogleGenerativeAI(process.env.GOOGLE_GENERATIVE_AI_API_KEY!);
-      const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+      // Initialize OpenAI
+      const OpenAI = (await import("openai")).default;
+      const openaiClient = new OpenAI({
+        apiKey: process.env.OPENAI_API_KEY,
+      });
 
-      const chat = model.startChat({
-        history: [
-          { role: "user", parts: [{ text: "Context: " + instructions }] },
-          { role: "model", parts: [{ text: "Understood. I will help the user based on the meeting summary and instructions provided." }] },
-          ...previousMessages.slice(0, -1), // Add history except the last one (which we send in sendMessage)
+      const completion = await openaiClient.chat.completions.create({
+        model: "gpt-4o",
+        messages: [
+          { role: "system", content: instructions },
+          ...previousMessages as any[],
+          { role: "user", content: text },
         ],
       });
 
-      const result = await chat.sendMessage(text);
-      const GPTResponseText = result.response.text();
+      const GPTResponseText = completion.choices[0].message.content;
 
       if (!GPTResponseText) {
         return NextResponse.json(
-          { error: "No response from Gemini" },
+          { error: "No response from OpenAI" },
           { status: 400 }
         );
       }

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import { useMutation } from "@tanstack/react-query";
 import type { Channel as StreamChannel } from "stream-chat";
 import {
@@ -32,19 +32,26 @@ export const ChatUI = ({
   userImage,
 }: ChatUIProps) => {
   const trpc = useTRPC();
+  const [channel, setChannel] = useState<StreamChannel>();
+  
   const { mutateAsync: generateChatToken } = useMutation(
     trpc.meetings.generateChatToken.mutationOptions(),
   );
 
-  const [channel, setChannel] = useState<StreamChannel>();
+  const tokenProvider = useCallback(async () => {
+    return generateChatToken();
+  }, [generateChatToken]);
+
+  const userData = useMemo(() => ({
+    id: userId,
+    name: userName,
+    image: userImage,
+  }), [userId, userName, userImage]);
+
   const client = useCreateChatClient({
     apiKey: process.env.NEXT_PUBLIC_STREAM_CHAT_API_KEY!,
-    tokenOrProvider: generateChatToken,
-    userData: {
-      id: userId,
-      name: userName,
-      image: userImage,
-    },
+    tokenOrProvider: tokenProvider,
+    userData: userData,
   });
 
   useEffect(() => {
@@ -55,7 +62,7 @@ export const ChatUI = ({
     });
 
     setChannel(channel);
-  }, [client, meetingId, meetingName, userId]);
+  }, [client, meetingId, userId]);
 
   if (!client) {
     return (

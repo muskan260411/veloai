@@ -1,6 +1,6 @@
 import { eq, inArray } from "drizzle-orm";
 import JSONL from "jsonl-parse-stringify";
-import { createAgent, gemini, TextMessage } from "@inngest/agent-kit";
+import { createAgent, openai, TextMessage } from "@inngest/agent-kit";
 
 import { db } from "@/db";
 import { agents, meetings, user } from "@/db/schema";
@@ -31,7 +31,7 @@ Example:
 - Feature X automatically does Y
 - Mention of integration with Z
   `.trim(),
-  model: gemini({ model: "gemini-1.5-flash", apiKey: process.env.GOOGLE_GENERATIVE_AI_API_KEY }),
+  model: openai({ model: "gpt-4o", apiKey: process.env.OPENAI_API_KEY }),
 });
 
 export const meetingsProcessing = inngest.createFunction(
